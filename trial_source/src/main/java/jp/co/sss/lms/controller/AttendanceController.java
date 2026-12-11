@@ -36,17 +36,25 @@ public class AttendanceController {
 	 * @param lmsUserId
 	 * @param courseId
 	 * @param model
-	 * @return 勤怠管理画面
+	 * @return 勤怠管理画
+	 * 
+	 * // Fuse Shota 2026/12/11 task25対応
 	 * @throws ParseException
 	 */
 	@RequestMapping(path = "/detail", method = RequestMethod.GET)
-	public String index(Model model) {
+	public String index(Model model) throws ParseException {
 
 		// 勤怠一覧の取得
 		List<AttendanceManagementDto> attendanceManagementDtoList = studentAttendanceService
 				.getAttendanceManagement(loginUserDto.getCourseId(), loginUserDto.getLmsUserId());
 		model.addAttribute("attendanceManagementDtoList", attendanceManagementDtoList);
 
+		//Fuse Shota 2026/12/11 task25対応 start
+		if(Constants.CODE_VAL_ROLL_STUDENT.equals(loginUserDto.getRole())) {
+				model.addAttribute("notEnterCount",studentAttendanceService.notEnterCheck());
+		}
+		//Fuse Shota 2026/12/11 task25対応 end
+		
 		return "attendance/detail";
 	}
 

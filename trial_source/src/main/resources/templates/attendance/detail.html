@@ -86,6 +86,16 @@
 			const minutes = ('0' + today.getMinutes()).slice(-2);
 			return hours + ':' + minutes;
 		}
+	/*<![CDATA[*/
+        const notEnterCount = /*[[${notEnterCount}]]*/ false;
+
+        window.addEventListener('DOMContentLoaded', function() {
+            if (notEnterCount) {
+                alert("過去日の勤怠に未入力があります。");
+                }
+        	});
+    /*]]>*/
+		
 	</script>
 
 </body>

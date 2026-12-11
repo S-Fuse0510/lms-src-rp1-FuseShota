@@ -334,4 +334,28 @@ public class StudentAttendanceService {
 		return messageUtil.getMessage(Constants.PROP_KEY_ATTENDANCE_UPDATE_NOTICE);
 	}
 
+	
+	//Fuse Shota 2026/12/11 task25対応 start
+	/**
+	 * Task.25 過去日の未入力チェック  
+	 * 今日より前の過去日に、未入力の勤怠があるかどうかを判定する。  
+	 * @param lmsUserId
+	 * @param deleteFlg
+	 * @return 件数が 0 より大きい true、
+	 *         そうでなければ false 
+	 * @throws ParseException
+	 */
+	public Boolean notEnterCheck() throws ParseException {
+
+		//現在時刻の取得
+		Date trainingDate = new Date();
+		
+		if(0<tStudentAttendanceMapper.notEnterCount(loginUserDto.getLmsUserId(),
+				(short)0,trainingDate)) {
+			return true;
+		}
+		return false;
+	}
+	//Fuse Shota 2026/12/11 task25対応 end
+	
 }
