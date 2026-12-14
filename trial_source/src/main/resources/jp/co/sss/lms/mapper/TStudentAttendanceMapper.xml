@@ -96,7 +96,7 @@
 		AND
 			delete_flg = #{deleteFlg}
 		AND
-			training_date &lt; #{trainingDate}
+			training_date &lt; cast( #{trainingDate} as date )
 		AND
 			status != 1
 		AND

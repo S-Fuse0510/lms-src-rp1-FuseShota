@@ -76,6 +76,6 @@ public interface TStudentAttendanceMapper {
 	 * @return 未入力件数
 	 */
 	Integer notEnterCount(@Param("lmsUserId")Integer lmsUserId,
-			@Param("deleteFlg") short deleteFlg,@Param("trainingDate")Date trainingDate);
+			@Param("deleteFlg") short deleteFlg,@Param("trainingDate")String trainingDate);
 	//Fuse Shota 2026/12/11 task25対応 end
 }

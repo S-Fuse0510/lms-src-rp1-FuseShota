@@ -1,6 +1,7 @@
 package jp.co.sss.lms.service;
 
 import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -350,8 +351,11 @@ public class StudentAttendanceService {
 		//現在時刻の取得
 		Date trainingDate = new Date();
 		
+		//フォーマットの設定
+		SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
+		
 		if(0<tStudentAttendanceMapper.notEnterCount(loginUserDto.getLmsUserId(),
-				(short)0,trainingDate)) {
+				(short)0,sdf.format(trainingDate))) {
 			return true;
 		}
 		return false;
