@@ -31,5 +31,11 @@ public class AttendanceForm {
 	private LinkedHashMap<Integer, String> blankTimes;
 	/** 日次の勤怠フォームリスト */
 	private List<DailyAttendanceForm> attendanceList;
+	//Fuse Shota 2026/12/15 task26対応 start
+	/** 入力時間(プルダウン) */
+	private LinkedHashMap<Integer, String> hourTimes;
+	/** 入力分(プルダウン) */
+	private LinkedHashMap<Integer, String> minuteTimes;
+	//Fuse Shota 2026/12/15 task26対応 end
 
 }

@@ -4,12 +4,14 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import io.micrometer.common.util.StringUtils;
 import jp.co.sss.lms.dto.AttendanceManagementDto;
 import jp.co.sss.lms.dto.LoginUserDto;
 import jp.co.sss.lms.entity.TStudentAttendance;
@@ -220,6 +222,28 @@ public class StudentAttendanceService {
 		attendanceForm.setUserName(loginUserDto.getUserName());
 		attendanceForm.setLeaveFlg(loginUserDto.getLeaveFlg());
 		attendanceForm.setBlankTimes(attendanceUtil.setBlankTime());
+		
+		
+		//Fuse Shota 2026/12/15 task26対応 start
+		//mapの初期宣言
+		LinkedHashMap<Integer, String> hourMap = new LinkedHashMap<Integer, String>();
+		LinkedHashMap<Integer, String> minuteMap = new LinkedHashMap<Integer, String>();
+		hourMap.put(null, "");
+		minuteMap.put(null, "");
+		
+		//時間の値を追加する処理
+		for(int i = 0; i < 24; i++) {
+			hourMap.put(i,String.format("%02d", i));
+		}
+		
+		//分の値を追加する処理
+		for(int i = 0; i < 60; i++) {
+			minuteMap.put(i,String.format("%02d", i));
+		}
+		
+		attendanceForm.setHourTimes(hourMap);
+		attendanceForm.setMinuteTimes(minuteMap);
+		//Fuse Shota 2026/12/15 task26対応 end
 
 		// 途中退校している場合のみ設定
 		if (loginUserDto.getLeaveDate() != null) {
@@ -251,6 +275,27 @@ public class StudentAttendanceService {
 			dailyAttendanceForm.setDispTrainingDate(dateUtil
 					.dateToString(attendanceManagementDto.getTrainingDate(), "yyyy年M月d日(E)"));
 			dailyAttendanceForm.setStatusDispName(attendanceManagementDto.getStatusDispName());
+			
+			
+			//Fuse Shota 2026/12/15 task26対応 start
+			if(!StringUtils.isEmpty(attendanceManagementDto.getTrainingStartTime())) {
+				//出勤の時・分の設定
+				String timeStringStart=attendanceManagementDto.getTrainingStartTime();
+				Integer startHour=Integer.parseInt(timeStringStart.substring(0, 2));
+				Integer startMinute=Integer.parseInt(timeStringStart.substring(3, 5));
+				dailyAttendanceForm.setTrainingStartTimeHour(startHour);
+				dailyAttendanceForm.setTrainingStartTimeMinute(startMinute);
+			}
+			
+			if(!StringUtils.isEmpty(attendanceManagementDto.getTrainingEndTime())) {
+				//退勤の時・分の設定
+				String timeStringEnd=attendanceManagementDto.getTrainingEndTime();
+				Integer endHour=Integer.parseInt(timeStringEnd.substring(0, 2));
+				Integer endMinute=Integer.parseInt(timeStringEnd.substring(3, 5));
+				dailyAttendanceForm.setTrainingEndTimeHour(endHour);
+				dailyAttendanceForm.setTrainingEndTimeMinute(endMinute);
+			}
+			//Fuse Shota 2026/12/15 task26対応 end
 
 			attendanceForm.getAttendanceList().add(dailyAttendanceForm);
 		}
@@ -359,6 +404,35 @@ public class StudentAttendanceService {
 			return true;
 		}
 		return false;
+	}
+	//Fuse Shota 2026/12/11 task25対応 end
+	
+	//Fuse Shota 2026/12/11 task25対応 start
+	/**
+	 * フォーム内の「時」と「分」の入力を、「hh:mm」形式の文字列に変換してセットする。
+	 * @param attendanceForm
+	 */
+	public void formatConversion(AttendanceForm attendanceForm) {
+		
+		
+		for (DailyAttendanceForm dailyAttendanceForm : attendanceForm.getAttendanceList()) {
+			
+			//出勤の時分がどちらも入力されていれば、出勤時間にどちらも設定する。(0埋めあり)
+			if(null != (dailyAttendanceForm.getTrainingStartTimeHour()) 
+					&& null != (dailyAttendanceForm.getTrainingStartTimeMinute())) {
+				
+				dailyAttendanceForm.setTrainingStartTime(String.format("%02d", dailyAttendanceForm.getTrainingStartTimeHour())
+						+ ":" + String.format("%02d", dailyAttendanceForm.getTrainingStartTimeMinute()));
+				}
+			
+			//退勤の時分がどちらも入力されていれば、出勤時間にどちらも設定する。(0埋めあり)
+			if(null != (dailyAttendanceForm.getTrainingEndTimeHour()) 
+					&& null != (dailyAttendanceForm.getTrainingEndTimeMinute())) {
+				
+				dailyAttendanceForm.setTrainingEndTime(String.format("%02d", dailyAttendanceForm.getTrainingEndTimeHour())
+						+ ":" + String.format("%02d", dailyAttendanceForm.getTrainingEndTimeMinute()));
+				}
+			}
 	}
 	//Fuse Shota 2026/12/11 task25対応 end
 	

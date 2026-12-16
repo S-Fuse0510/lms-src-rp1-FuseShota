@@ -141,13 +141,20 @@ public class AttendanceController {
 	public String complete(AttendanceForm attendanceForm, Model model, BindingResult result)
 			throws ParseException {
 
+		//Fuse Shota 2026/12/15 task26対応 start
+		//出退勤時間の入力形式の変更
+		studentAttendanceService.formatConversion(attendanceForm);
+		//Fuse Shota 2026/12/15 task26対応 end
 		// 更新
 		String message = studentAttendanceService.update(attendanceForm);
 		model.addAttribute("message", message);
+
 		// 一覧の再取得
 		List<AttendanceManagementDto> attendanceManagementDtoList = studentAttendanceService
 				.getAttendanceManagement(loginUserDto.getCourseId(), loginUserDto.getLmsUserId());
 		model.addAttribute("attendanceManagementDtoList", attendanceManagementDtoList);
+		
+	
 
 		return "attendance/detail";
 	}

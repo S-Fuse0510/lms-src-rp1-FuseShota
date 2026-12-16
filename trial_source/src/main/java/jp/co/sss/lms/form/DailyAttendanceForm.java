@@ -46,5 +46,14 @@ public class DailyAttendanceForm {
 	private String courseName;
 	/** インデックス */
 	private String index;
-
+	//Fuse Shota 2026/12/15 task26対応 start
+	/** 出勤・時間 */
+	private Integer trainingStartTimeHour;
+	/** 出勤・分 */
+	private Integer trainingStartTimeMinute;
+	/** 退勤・時間 */
+	private Integer trainingEndTimeHour;
+	/** 退勤・分 */
+	private Integer trainingEndTimeMinute;
+	//Fuse Shota 2026/12/15 task26対応 end
 }
