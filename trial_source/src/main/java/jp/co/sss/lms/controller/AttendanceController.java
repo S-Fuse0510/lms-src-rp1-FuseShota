@@ -7,8 +7,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import jp.co.sss.lms.dto.AttendanceManagementDto;
 import jp.co.sss.lms.dto.LoginUserDto;
@@ -116,7 +118,7 @@ public class AttendanceController {
 	 */
 	@RequestMapping(path = "/update")
 	public String update(Model model) {
-
+		
 		// 勤怠管理リストの取得
 		List<AttendanceManagementDto> attendanceManagementDtoList = studentAttendanceService
 				.getAttendanceManagement(loginUserDto.getCourseId(), loginUserDto.getLmsUserId());
@@ -138,13 +140,26 @@ public class AttendanceController {
 	 * @throws ParseException
 	 */
 	@RequestMapping(path = "/update", params = "complete", method = RequestMethod.POST)
-	public String complete(AttendanceForm attendanceForm, Model model, BindingResult result)
+	public String complete(AttendanceForm attendanceForm, Model model, RedirectAttributes redirectAttributes, BindingResult result)
 			throws ParseException {
 
 		//Fuse Shota 2026/12/15 task26対応 start
 		//出退勤時間の入力形式の変更
 		studentAttendanceService.formatConversion(attendanceForm);
 		//Fuse Shota 2026/12/15 task26対応 end
+		
+		//Fuse Shota 2026/12/17 task27対応 start
+		studentAttendanceService.updateInputCheck(attendanceForm, result);
+		if(result.hasErrors()) {
+			
+			List<ObjectError> errorMsg = result.getAllErrors();
+
+			redirectAttributes.addFlashAttribute("errorMsg", errorMsg);
+			
+			return "redirect:/attendance/update";
+		}
+		//Fuse Shota 2026/12/17 task27対応 end
+		
 		// 更新
 		String message = studentAttendanceService.update(attendanceForm);
 		model.addAttribute("message", message);

@@ -2,6 +2,8 @@ package jp.co.sss.lms.service;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.time.Duration;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.LinkedHashMap;
@@ -10,6 +12,8 @@ import java.util.List;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
 
 import io.micrometer.common.util.StringUtils;
 import jp.co.sss.lms.dto.AttendanceManagementDto;
@@ -278,7 +282,7 @@ public class StudentAttendanceService {
 			
 			
 			//Fuse Shota 2026/12/15 task26対応 start
-			if(!StringUtils.isEmpty(attendanceManagementDto.getTrainingStartTime())) {
+			if(StringUtils.isNotEmpty(attendanceManagementDto.getTrainingStartTime())) {
 				//出勤の時・分の設定
 				String timeStringStart=attendanceManagementDto.getTrainingStartTime();
 				Integer startHour=Integer.parseInt(timeStringStart.substring(0, 2));
@@ -287,7 +291,7 @@ public class StudentAttendanceService {
 				dailyAttendanceForm.setTrainingStartTimeMinute(startMinute);
 			}
 			
-			if(!StringUtils.isEmpty(attendanceManagementDto.getTrainingEndTime())) {
+			if(StringUtils.isNotEmpty(attendanceManagementDto.getTrainingEndTime())) {
 				//退勤の時・分の設定
 				String timeStringEnd=attendanceManagementDto.getTrainingEndTime();
 				Integer endHour=Integer.parseInt(timeStringEnd.substring(0, 2));
@@ -407,7 +411,7 @@ public class StudentAttendanceService {
 	}
 	//Fuse Shota 2026/12/11 task25対応 end
 	
-	//Fuse Shota 2026/12/11 task25対応 start
+	//Fuse Shota 2026/12/15 task26対応 start
 	/**
 	 * フォーム内の「時」と「分」の入力を、「hh:mm」形式の文字列に変換してセットする。
 	 * @param attendanceForm
@@ -434,6 +438,72 @@ public class StudentAttendanceService {
 				}
 			}
 	}
-	//Fuse Shota 2026/12/11 task25対応 end
+	//Fuse Shota 2026/12/15 task26対応 end
 	
+	//Fuse Shota 2026/12/17 task27対応 start
+	public void updateInputCheck(AttendanceForm attendanceForm, BindingResult result) {
+	
+		for(DailyAttendanceForm dailyAttendanceForm : attendanceForm.getAttendanceList()) {
+			
+			//備考の文字数が100文字以上
+			if(dailyAttendanceForm.getNote().length()>100) {
+				// {0}の長さが最大値({1})を超えています。
+				result.addError(new FieldError(result.getObjectName(),"error",messageUtil.getMessage(Constants.VALID_KEY_MAXLENGTH)));
+			}
+			
+			//出勤の「時」か「分」が未入力
+			if((null != dailyAttendanceForm.getTrainingStartTimeHour() && null == dailyAttendanceForm.getTrainingStartTimeMinute())
+					|| null == dailyAttendanceForm.getTrainingStartTimeHour() && null != dailyAttendanceForm.getTrainingStartTimeMinute()) {
+				result.addError(new FieldError(result.getObjectName(),"trainingStartTimeEmpty",messageUtil.getMessage(Constants.INPUT_INVALID)));
+			}
+			
+			//退勤の「時」か「分」が未入力
+			if((null != dailyAttendanceForm.getTrainingEndTimeHour() && null == dailyAttendanceForm.getTrainingEndTimeMinute()) 
+					|| null == dailyAttendanceForm.getTrainingEndTimeHour() && null != dailyAttendanceForm.getTrainingEndTimeMinute()) {
+				result.addError(new FieldError(result.getObjectName(),"trainingEndTimeEmpty",messageUtil.getMessage(Constants.INPUT_INVALID)));
+			}
+			
+			//出勤未入力かつ退勤入力済みを排除
+			if((null == dailyAttendanceForm.getTrainingStartTimeHour() && null == dailyAttendanceForm.getTrainingStartTimeMinute()) 
+					&& (null != dailyAttendanceForm.getTrainingEndTimeHour() && null != dailyAttendanceForm.getTrainingEndTimeMinute())) {
+				result.addError(new FieldError(result.getObjectName(),"trainingEndTimeOnly",messageUtil.getMessage(Constants.VALID_KEY_ATTENDANCE_PUNCHINEMPTY)));
+			}
+			
+			//出退勤なしかつ中抜け時間あり
+			if(((null == dailyAttendanceForm.getTrainingStartTimeHour() && null == dailyAttendanceForm.getTrainingStartTimeMinute()) && 
+					(null == dailyAttendanceForm.getTrainingEndTimeHour() && null == dailyAttendanceForm.getTrainingEndTimeMinute()))
+					&& null != dailyAttendanceForm.getBlankTime()) {
+				result.addError(new FieldError(result.getObjectName(),"blankTimeOnly",messageUtil.getMessage(Constants.VALID_KEY_ATTENDANCE_TRAININGTIMERANGE)));
+			}
+			
+			//出退勤が入力されていた場合、退勤時間の方が大きい時にエラーメッセージ出力
+			if(null != dailyAttendanceForm.getTrainingStartTimeHour() && null != dailyAttendanceForm.getTrainingStartTimeMinute() && 
+					null != dailyAttendanceForm.getTrainingEndTimeHour() && null != dailyAttendanceForm.getTrainingEndTimeMinute()){
+				LocalTime startTime = LocalTime.of(dailyAttendanceForm.getTrainingStartTimeHour(), dailyAttendanceForm.getTrainingStartTimeMinute());
+				LocalTime endTime = LocalTime.of(dailyAttendanceForm.getTrainingEndTimeHour(), dailyAttendanceForm.getTrainingEndTimeMinute());
+				
+				if(endTime.isBefore(startTime)) {
+					
+					result.addError(new FieldError(result.getObjectName(),"trainingEndTimeOver",messageUtil.getMessage(Constants.VALID_KEY_ATTENDANCE_TRAININGTIMERANGE)));
+				}
+			}
+			
+			//出退勤と中抜け時間が入力されていた場合、中抜け時間が勤務時間より長い場合エラーメッセージを出力
+			if(null != dailyAttendanceForm.getTrainingStartTimeHour() && null != dailyAttendanceForm.getTrainingStartTimeMinute() && 
+					null != dailyAttendanceForm.getTrainingEndTimeHour() && null != dailyAttendanceForm.getTrainingEndTimeMinute() && 
+						null != dailyAttendanceForm.getBlankTime()){
+				LocalTime startTime = LocalTime.of(dailyAttendanceForm.getTrainingStartTimeHour(), dailyAttendanceForm.getTrainingStartTimeMinute());
+				LocalTime endTime = LocalTime.of(dailyAttendanceForm.getTrainingEndTimeHour(), dailyAttendanceForm.getTrainingEndTimeMinute());
+				
+				Duration duration = Duration.between(startTime, startTime);
+				
+				long workingTime = duration.toMinutes();
+				
+				if(dailyAttendanceForm.getBlankTime()<workingTime) {
+					result.addError(new FieldError(result.getObjectName(),"blankTimeOver",messageUtil.getMessage(Constants.VALID_KEY_ATTENDANCE_BLANKTIMEERROR)));
+				}
+			}
+		}
+	}
+	//Fuse Shota 2026/12/17 task27対応 end
 }
