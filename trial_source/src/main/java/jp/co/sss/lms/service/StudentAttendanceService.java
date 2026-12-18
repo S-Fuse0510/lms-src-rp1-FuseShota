@@ -6,14 +6,12 @@ import java.time.Duration;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.LinkedHashMap;
 import java.util.List;
 
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.BindingResult;
-import org.springframework.validation.FieldError;
 
 import io.micrometer.common.util.StringUtils;
 import jp.co.sss.lms.dto.AttendanceManagementDto;
@@ -226,28 +224,11 @@ public class StudentAttendanceService {
 		attendanceForm.setUserName(loginUserDto.getUserName());
 		attendanceForm.setLeaveFlg(loginUserDto.getLeaveFlg());
 		attendanceForm.setBlankTimes(attendanceUtil.setBlankTime());
-		
-		
-		//Fuse Shota 2026/12/15 task26対応 start
-		//mapの初期宣言
-		LinkedHashMap<Integer, String> hourMap = new LinkedHashMap<Integer, String>();
-		LinkedHashMap<Integer, String> minuteMap = new LinkedHashMap<Integer, String>();
-		hourMap.put(null, "");
-		minuteMap.put(null, "");
-		
-		//時間の値を追加する処理
-		for(int i = 0; i < 24; i++) {
-			hourMap.put(i,String.format("%02d", i));
-		}
-		
-		//分の値を追加する処理
-		for(int i = 0; i < 60; i++) {
-			minuteMap.put(i,String.format("%02d", i));
-		}
-		
-		attendanceForm.setHourTimes(hourMap);
-		attendanceForm.setMinuteTimes(minuteMap);
-		//Fuse Shota 2026/12/15 task26対応 end
+
+		//Fuse Shota 2026/12/18 task26対応 start
+		attendanceForm.setHourTimes(attendanceUtil.getHourMap());
+		attendanceForm.setMinuteTimes(attendanceUtil.getMinuteMap());
+		//Fuse Shota 2026/12/18 task26対応 end
 
 		// 途中退校している場合のみ設定
 		if (loginUserDto.getLeaveDate() != null) {
@@ -279,23 +260,22 @@ public class StudentAttendanceService {
 			dailyAttendanceForm.setDispTrainingDate(dateUtil
 					.dateToString(attendanceManagementDto.getTrainingDate(), "yyyy年M月d日(E)"));
 			dailyAttendanceForm.setStatusDispName(attendanceManagementDto.getStatusDispName());
-			
-			
+
 			//Fuse Shota 2026/12/15 task26対応 start
-			if(StringUtils.isNotEmpty(attendanceManagementDto.getTrainingStartTime())) {
+			if (StringUtils.isNotEmpty(attendanceManagementDto.getTrainingStartTime())) {
 				//出勤の時・分の設定
-				String timeStringStart=attendanceManagementDto.getTrainingStartTime();
-				Integer startHour=Integer.parseInt(timeStringStart.substring(0, 2));
-				Integer startMinute=Integer.parseInt(timeStringStart.substring(3, 5));
+				String timeStringStart = attendanceManagementDto.getTrainingStartTime();
+				Integer startHour = Integer.parseInt(timeStringStart.substring(0, 2));
+				Integer startMinute = Integer.parseInt(timeStringStart.substring(3, 5));
 				dailyAttendanceForm.setTrainingStartTimeHour(startHour);
 				dailyAttendanceForm.setTrainingStartTimeMinute(startMinute);
 			}
-			
-			if(StringUtils.isNotEmpty(attendanceManagementDto.getTrainingEndTime())) {
+
+			if (StringUtils.isNotEmpty(attendanceManagementDto.getTrainingEndTime())) {
 				//退勤の時・分の設定
-				String timeStringEnd=attendanceManagementDto.getTrainingEndTime();
-				Integer endHour=Integer.parseInt(timeStringEnd.substring(0, 2));
-				Integer endMinute=Integer.parseInt(timeStringEnd.substring(3, 5));
+				String timeStringEnd = attendanceManagementDto.getTrainingEndTime();
+				Integer endHour = Integer.parseInt(timeStringEnd.substring(0, 2));
+				Integer endMinute = Integer.parseInt(timeStringEnd.substring(3, 5));
 				dailyAttendanceForm.setTrainingEndTimeHour(endHour);
 				dailyAttendanceForm.setTrainingEndTimeMinute(endMinute);
 			}
@@ -384,11 +364,11 @@ public class StudentAttendanceService {
 		return messageUtil.getMessage(Constants.PROP_KEY_ATTENDANCE_UPDATE_NOTICE);
 	}
 
-	
 	//Fuse Shota 2026/12/11 task25対応 start
 	/**
 	 * Task.25 過去日の未入力チェック  
-	 * 今日より前の過去日に、未入力の勤怠があるかどうかを判定する。  
+	 * 今日より前の過去日に、未入力の勤怠があるかどうかを判定する。 
+	 * @author 布施翔大 - Task.25 
 	 * @param lmsUserId
 	 * @param deleteFlg
 	 * @return 件数が 0 より大きい true、
@@ -397,111 +377,144 @@ public class StudentAttendanceService {
 	 */
 	public Boolean notEnterCheck() throws ParseException {
 
-		//現在時刻の取得
-		Date trainingDate = new Date();
-		
-		//フォーマットの設定
-		SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
-		
-		if(0<tStudentAttendanceMapper.notEnterCount(loginUserDto.getLmsUserId(),
-				(short)0,sdf.format(trainingDate))) {
-			return true;
+		try {
+
+			Date today = new Date();
+
+			//フォーマットの設定
+			SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
+			
+			//日付をDate型に変換
+			String strToday = sdf.format(today);	
+			Date trainingDate = sdf.parse(strToday);
+
+			//過去日の未入力チェック。１件でもあればtrueを返却
+			if (0 < tStudentAttendanceMapper.notEnterCount(loginUserDto.getLmsUserId(),
+					Constants.DB_FLG_FALSE, trainingDate)) {
+				return true;
+			}
+		} catch (ParseException e) {
+			e.printStackTrace();
 		}
+
 		return false;
+
 	}
 	//Fuse Shota 2026/12/11 task25対応 end
-	
+
 	//Fuse Shota 2026/12/15 task26対応 start
 	/**
 	 * フォーム内の「時」と「分」の入力を、「hh:mm」形式の文字列に変換してセットする。
 	 * @param attendanceForm
 	 */
 	public void formatConversion(AttendanceForm attendanceForm) {
-		
-		
+
 		for (DailyAttendanceForm dailyAttendanceForm : attendanceForm.getAttendanceList()) {
-			
+
 			//出勤の時分がどちらも入力されていれば、出勤時間にどちらも設定する。(0埋めあり)
-			if(null != (dailyAttendanceForm.getTrainingStartTimeHour()) 
+			if (null != (dailyAttendanceForm.getTrainingStartTimeHour())
 					&& null != (dailyAttendanceForm.getTrainingStartTimeMinute())) {
-				
-				dailyAttendanceForm.setTrainingStartTime(String.format("%02d", dailyAttendanceForm.getTrainingStartTimeHour())
-						+ ":" + String.format("%02d", dailyAttendanceForm.getTrainingStartTimeMinute()));
-				}
-			
-			//退勤の時分がどちらも入力されていれば、出勤時間にどちらも設定する。(0埋めあり)
-			if(null != (dailyAttendanceForm.getTrainingEndTimeHour()) 
-					&& null != (dailyAttendanceForm.getTrainingEndTimeMinute())) {
-				
-				dailyAttendanceForm.setTrainingEndTime(String.format("%02d", dailyAttendanceForm.getTrainingEndTimeHour())
-						+ ":" + String.format("%02d", dailyAttendanceForm.getTrainingEndTimeMinute()));
-				}
+
+				dailyAttendanceForm
+						.setTrainingStartTime(String.format("%02d", dailyAttendanceForm.getTrainingStartTimeHour())
+								+ ":" + String.format("%02d", dailyAttendanceForm.getTrainingStartTimeMinute()));
 			}
+
+			//退勤の時分がどちらも入力されていれば、出勤時間にどちらも設定する。(0埋めあり)
+			if (null != (dailyAttendanceForm.getTrainingEndTimeHour())
+					&& null != (dailyAttendanceForm.getTrainingEndTimeMinute())) {
+
+				dailyAttendanceForm
+						.setTrainingEndTime(String.format("%02d", dailyAttendanceForm.getTrainingEndTimeHour())
+								+ ":" + String.format("%02d", dailyAttendanceForm.getTrainingEndTimeMinute()));
+			}
+		}
 	}
 	//Fuse Shota 2026/12/15 task26対応 end
-	
+
 	//Fuse Shota 2026/12/17 task27対応 start
 	public void updateInputCheck(AttendanceForm attendanceForm, BindingResult result) {
-	
-		for(DailyAttendanceForm dailyAttendanceForm : attendanceForm.getAttendanceList()) {
-			
+
+		for (DailyAttendanceForm dailyAttendanceForm : attendanceForm.getAttendanceList()) {
+
+			List<String> errorMassages = new ArrayList<String>();
 			//備考の文字数が100文字以上
-			if(dailyAttendanceForm.getNote().length()>100) {
+			if (dailyAttendanceForm.getNote().length() > 100) {
 				// {0}の長さが最大値({1})を超えています。
-				result.addError(new FieldError(result.getObjectName(),"error",messageUtil.getMessage(Constants.VALID_KEY_MAXLENGTH)));
+				errorMassages.add(messageUtil.getMessage(Constants.VALID_KEY_MAXLENGTH));
+				//	
 			}
-			
+
 			//出勤の「時」か「分」が未入力
-			if((null != dailyAttendanceForm.getTrainingStartTimeHour() && null == dailyAttendanceForm.getTrainingStartTimeMinute())
-					|| null == dailyAttendanceForm.getTrainingStartTimeHour() && null != dailyAttendanceForm.getTrainingStartTimeMinute()) {
-				result.addError(new FieldError(result.getObjectName(),"trainingStartTimeEmpty",messageUtil.getMessage(Constants.INPUT_INVALID)));
+			if ((null != dailyAttendanceForm.getTrainingStartTimeHour()
+					&& null == dailyAttendanceForm.getTrainingStartTimeMinute())
+					|| null == dailyAttendanceForm.getTrainingStartTimeHour()
+							&& null != dailyAttendanceForm.getTrainingStartTimeMinute()) {
+				errorMassages.add(messageUtil.getMessage(Constants.INPUT_INVALID));
 			}
-			
+
 			//退勤の「時」か「分」が未入力
-			if((null != dailyAttendanceForm.getTrainingEndTimeHour() && null == dailyAttendanceForm.getTrainingEndTimeMinute()) 
-					|| null == dailyAttendanceForm.getTrainingEndTimeHour() && null != dailyAttendanceForm.getTrainingEndTimeMinute()) {
-				result.addError(new FieldError(result.getObjectName(),"trainingEndTimeEmpty",messageUtil.getMessage(Constants.INPUT_INVALID)));
+			if ((null != dailyAttendanceForm.getTrainingEndTimeHour()
+					&& null == dailyAttendanceForm.getTrainingEndTimeMinute())
+					|| null == dailyAttendanceForm.getTrainingEndTimeHour()
+							&& null != dailyAttendanceForm.getTrainingEndTimeMinute()) {
+				errorMassages.add(messageUtil.getMessage(Constants.INPUT_INVALID));
 			}
-			
+
 			//出勤未入力かつ退勤入力済みを排除
-			if((null == dailyAttendanceForm.getTrainingStartTimeHour() && null == dailyAttendanceForm.getTrainingStartTimeMinute()) 
-					&& (null != dailyAttendanceForm.getTrainingEndTimeHour() && null != dailyAttendanceForm.getTrainingEndTimeMinute())) {
-				result.addError(new FieldError(result.getObjectName(),"trainingEndTimeOnly",messageUtil.getMessage(Constants.VALID_KEY_ATTENDANCE_PUNCHINEMPTY)));
+			if ((null == dailyAttendanceForm.getTrainingStartTimeHour()
+					&& null == dailyAttendanceForm.getTrainingStartTimeMinute())
+					&& (null != dailyAttendanceForm.getTrainingEndTimeHour()
+							&& null != dailyAttendanceForm.getTrainingEndTimeMinute())) {
+				errorMassages.add(messageUtil.getMessage(Constants.VALID_KEY_ATTENDANCE_PUNCHINEMPTY));
 			}
-			
+
 			//出退勤なしかつ中抜け時間あり
-			if(((null == dailyAttendanceForm.getTrainingStartTimeHour() && null == dailyAttendanceForm.getTrainingStartTimeMinute()) && 
-					(null == dailyAttendanceForm.getTrainingEndTimeHour() && null == dailyAttendanceForm.getTrainingEndTimeMinute()))
+			if (((null == dailyAttendanceForm.getTrainingStartTimeHour()
+					&& null == dailyAttendanceForm.getTrainingStartTimeMinute()) &&
+					(null == dailyAttendanceForm.getTrainingEndTimeHour()
+							&& null == dailyAttendanceForm.getTrainingEndTimeMinute()))
 					&& null != dailyAttendanceForm.getBlankTime()) {
-				result.addError(new FieldError(result.getObjectName(),"blankTimeOnly",messageUtil.getMessage(Constants.VALID_KEY_ATTENDANCE_TRAININGTIMERANGE)));
+				errorMassages.add(messageUtil.getMessage(Constants.VALID_KEY_ATTENDANCE_TRAININGTIMERANGE));
 			}
-			
+
 			//出退勤が入力されていた場合、退勤時間の方が大きい時にエラーメッセージ出力
-			if(null != dailyAttendanceForm.getTrainingStartTimeHour() && null != dailyAttendanceForm.getTrainingStartTimeMinute() && 
-					null != dailyAttendanceForm.getTrainingEndTimeHour() && null != dailyAttendanceForm.getTrainingEndTimeMinute()){
-				LocalTime startTime = LocalTime.of(dailyAttendanceForm.getTrainingStartTimeHour(), dailyAttendanceForm.getTrainingStartTimeMinute());
-				LocalTime endTime = LocalTime.of(dailyAttendanceForm.getTrainingEndTimeHour(), dailyAttendanceForm.getTrainingEndTimeMinute());
-				
-				if(endTime.isBefore(startTime)) {
-					
-					result.addError(new FieldError(result.getObjectName(),"trainingEndTimeOver",messageUtil.getMessage(Constants.VALID_KEY_ATTENDANCE_TRAININGTIMERANGE)));
+			if (null != dailyAttendanceForm.getTrainingStartTimeHour()
+					&& null != dailyAttendanceForm.getTrainingStartTimeMinute() &&
+					null != dailyAttendanceForm.getTrainingEndTimeHour()
+					&& null != dailyAttendanceForm.getTrainingEndTimeMinute()) {
+				LocalTime startTime = LocalTime.of(dailyAttendanceForm.getTrainingStartTimeHour(),
+						dailyAttendanceForm.getTrainingStartTimeMinute());
+				LocalTime endTime = LocalTime.of(dailyAttendanceForm.getTrainingEndTimeHour(),
+						dailyAttendanceForm.getTrainingEndTimeMinute());
+
+				if (endTime.isBefore(startTime)) {
+
+					errorMassages.add(messageUtil.getMessage(Constants.VALID_KEY_ATTENDANCE_TRAININGTIMERANGE));
 				}
 			}
-			
+
 			//出退勤と中抜け時間が入力されていた場合、中抜け時間が勤務時間より長い場合エラーメッセージを出力
-			if(null != dailyAttendanceForm.getTrainingStartTimeHour() && null != dailyAttendanceForm.getTrainingStartTimeMinute() && 
-					null != dailyAttendanceForm.getTrainingEndTimeHour() && null != dailyAttendanceForm.getTrainingEndTimeMinute() && 
-						null != dailyAttendanceForm.getBlankTime()){
-				LocalTime startTime = LocalTime.of(dailyAttendanceForm.getTrainingStartTimeHour(), dailyAttendanceForm.getTrainingStartTimeMinute());
-				LocalTime endTime = LocalTime.of(dailyAttendanceForm.getTrainingEndTimeHour(), dailyAttendanceForm.getTrainingEndTimeMinute());
-				
-				Duration duration = Duration.between(startTime, startTime);
-				
+			if (null != dailyAttendanceForm.getTrainingStartTimeHour()
+					&& null != dailyAttendanceForm.getTrainingStartTimeMinute() &&
+					null != dailyAttendanceForm.getTrainingEndTimeHour()
+					&& null != dailyAttendanceForm.getTrainingEndTimeMinute() &&
+					null != dailyAttendanceForm.getBlankTime()) {
+				LocalTime startTime = LocalTime.of(dailyAttendanceForm.getTrainingStartTimeHour(),
+						dailyAttendanceForm.getTrainingStartTimeMinute());
+				LocalTime endTime = LocalTime.of(dailyAttendanceForm.getTrainingEndTimeHour(),
+						dailyAttendanceForm.getTrainingEndTimeMinute());
+
+				Duration duration = Duration.between(startTime, endTime);
+
 				long workingTime = duration.toMinutes();
-				
-				if(dailyAttendanceForm.getBlankTime()<workingTime) {
-					result.addError(new FieldError(result.getObjectName(),"blankTimeOver",messageUtil.getMessage(Constants.VALID_KEY_ATTENDANCE_BLANKTIMEERROR)));
+
+				if (dailyAttendanceForm.getBlankTime() > workingTime) {
+					errorMassages.add(messageUtil.getMessage(Constants.VALID_KEY_ATTENDANCE_BLANKTIMEERROR));
 				}
+			}
+			if (errorMassages.size() > 0) {
+				attendanceForm.setErrorMassages(errorMassages);
 			}
 		}
 	}

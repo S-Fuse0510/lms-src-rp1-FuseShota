@@ -65,17 +65,17 @@ public interface TStudentAttendanceMapper {
 	 */
 	Boolean update(TStudentAttendance tStudentAttendance);
 	
-
 	//Fuse Shota 2026/12/11 task25対応 start
 	/**
 	 * 現在日付より前日付で勤怠未入力数を取得
 	 * 
+	 * @author 布施翔大 - Task.25 
 	 * @param lmsUserId
 	 * @param deleteFlg
 	 * @param trainingDate
 	 * @return 未入力件数
 	 */
 	Integer notEnterCount(@Param("lmsUserId")Integer lmsUserId,
-			@Param("deleteFlg") short deleteFlg,@Param("trainingDate")String trainingDate);
+			@Param("deleteFlg") Short deleteFlg,@Param("trainingDate")Date trainingDate);
 	//Fuse Shota 2026/12/11 task25対応 end
 }
