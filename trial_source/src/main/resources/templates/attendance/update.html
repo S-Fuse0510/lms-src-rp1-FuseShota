@@ -6,12 +6,21 @@
 <title>勤怠情報変更｜LMS</title>
 </head>
 <body>
-
+	
 	<th:block th:if="${session.loginUserDto.role == '0001'}">
 		<h2>勤怠管理</h2>
-		<th:block th:if="${errorMsg}">
-			<p th:text="${errorMsg}"  class="error"></p>
-		</th:block>
+		
+		<!-- Fuse Shota 2026/12/17 task27対応 start -->
+		<!--
+		<ul th:if="${#fields.hasErrors() != null}">
+			<li th:each="error : ${#fields.detailedErrors()}"
+   				class="error" th:text="${error.message}"></li>
+   		</ul>
+   		-->
+		<p th:each="errorMsg : ${errorMsg}" >
+			<a class="error">*[[${errorMsg}]]</a>
+		</p>
+		<!-- Fuse Shota 2026/12/17 task27対応 end -->
 	</th:block>
 
 	<th:block th:if="${session.loginUserDto.role != '0001'}">
@@ -53,8 +62,8 @@
 								<td class="w60">
 									<div style="display: flex;">
 										<select th:name="|attendanceList[${stat.index}].trainingStartTimeHour|" class="form-control">
-											<option th:each="trainingStartTimeHour : ${attendanceForm.hourTimes}" th:value="${trainingStartTimeHour.key}" th:inlne="text" class="form-control" 
-												th:selected="${trainingStartTimeHour.key == dailyAttendanceForm.trainingStartTimeHour}">[[${trainingStartTimeHour.value}]]</option>
+											<option th:each="trainingStartTimeHour : ${attendanceForm.hourTimes}" th:value="${trainingStartTimeHour.key}" th:inlne="text" class="form-control"
+												th:selected="${trainingStartTimeHour.key == dailyAttendanceForm.trainingStartTimeHour}"  >[[${trainingStartTimeHour.value}]]</option>
 										</select>
 										<p style = "width: 20px; font-size: large;">:</p>
 										<select th:name="|attendanceList[${stat.index}].trainingStartTimeMinute|" class="form-control">
@@ -67,7 +76,7 @@
 									<div style="display: flex;">
 										<select th:name="|attendanceList[${stat.index}].trainingEndTimeHour|" class="form-control">
 											<option th:each="trainingEndTimeHour : ${attendanceForm.hourTimes}" th:value="${trainingEndTimeHour.key}" th:inlne="text" class="form-control" 
-												th:selected="${trainingEndTimeHour.key == dailyAttendanceForm.trainingEndTimeHour}">[[${trainingEndTimeHour.value}]]</option>
+												th:selected="${trainingEndTimeHour.key == dailyAttendanceForm.trainingEndTimeHour}" >[[${trainingEndTimeHour.value}]]</option>
 										</select>
 										<p style = "width: 20px; font-size: large;">:</p>
 										<select th:name="|attendanceList[${stat.index}].trainingEndTimeMinute|" class="form-control">
@@ -84,7 +93,7 @@
 								</td>
 								<td class="w70">[[${dailyAttendanceForm.statusDispName}]]</td>
 								<td class="w240">
-									<input type="text" th:name="|attendanceList[${stat.index}].note|" th:value="${dailyAttendanceForm.note}" class="form-control"></input>
+									<input  type="text" th:name="|attendanceList[${stat.index}].note|" th:value="${dailyAttendanceForm.note}" class="form-control" ></input>
 								</td>
 							</tr>
 						</th:block>
@@ -101,7 +110,7 @@
 					<input id="btncon" type="submit" value="更新" name="complete" class="btn btn-info" />
 				</div>
 				
-					
+				<!-- Fuse Shota 2026/12/17 task27応 start -->
 				<script type="text/javascript" th:inline="javascript">
 					/*<![CDATA[*/
 								
@@ -116,6 +125,7 @@
 					});
 					/*]]>*/
 				</script>
+				<!-- Fuse Shota 2026/12/17 task27対応 end -->
 
 			</form>
 		</div>

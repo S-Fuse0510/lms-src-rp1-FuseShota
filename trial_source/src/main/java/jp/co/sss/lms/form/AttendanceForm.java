@@ -37,5 +37,9 @@ public class AttendanceForm {
 	/** 入力分(プルダウン) */
 	private LinkedHashMap<Integer, String> minuteTimes;
 	//Fuse Shota 2026/12/15 task26対応 end
+	//Fuse Shota 2026/12/18 task27対応 start
+	/** エラーメッセージ */
+	private List<String> errorMassages;
+	//Fuse Shota 2026/12/18 task27対応 end
 
 }

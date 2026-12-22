@@ -147,4 +147,46 @@ public class AttendanceUtil {
 		return false;
 	}
 
+	//Fuse Shota 2026/12/18 task26対応 start
+	/**
+	 * 時間のプルダウンマップを生成
+	 * @author 布施翔大 task26
+	 * @return 1時間刻みの時間(数値)マップ
+	 */
+	public LinkedHashMap<Integer, String> getHourMap() {
+		//mapの初期宣言
+		LinkedHashMap<Integer, String> hourMap = new LinkedHashMap<Integer, String>();
+
+		hourMap.put(null, "");
+
+		//時間の値を追加する処理
+		for (int i = 0; i < 24; i++) {
+			hourMap.put(i, String.format("%02d", i));
+		}
+
+		return hourMap;
+
+	}
+
+	/**
+	 * 分のプルダウンマップを生成
+	 * @author 布施翔大 task26
+	 * @return 1分刻みの分(数値)マップ
+	 */
+	public LinkedHashMap<Integer, String> getMinuteMap() {
+
+		LinkedHashMap<Integer, String> minuteMap = new LinkedHashMap<Integer, String>();
+		minuteMap.put(null, "");
+
+		//分の値を追加する処理
+		for (int i = 0; i < 60; i++) {
+			minuteMap.put(i, String.format("%02d", i));
+		}
+
+		return minuteMap;
+
+	}
+
+	//Fuse Shota 2026/12/18 task26対応 end
+
 }

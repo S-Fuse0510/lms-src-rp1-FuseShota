@@ -7,7 +7,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -16,6 +15,7 @@ import jp.co.sss.lms.dto.AttendanceManagementDto;
 import jp.co.sss.lms.dto.LoginUserDto;
 import jp.co.sss.lms.form.AttendanceForm;
 import jp.co.sss.lms.service.StudentAttendanceService;
+import jp.co.sss.lms.util.AttendanceUtil;
 import jp.co.sss.lms.util.Constants;
 
 /**
@@ -31,7 +31,10 @@ public class AttendanceController {
 	private StudentAttendanceService studentAttendanceService;
 	@Autowired
 	private LoginUserDto loginUserDto;
-
+	//Fuse Shota 2026/12/18 task27対応 start
+	@Autowired
+	private AttendanceUtil attendanceUtil;
+	//Fuse Shota 2026/12/18 task27対応 end
 	/**
 	 * 勤怠管理画面 初期表示
 	 * 
@@ -52,6 +55,8 @@ public class AttendanceController {
 		model.addAttribute("attendanceManagementDtoList", attendanceManagementDtoList);
 
 		//Fuse Shota 2026/12/11 task25対応 start
+		
+		//受講生の場合、未入力チェックを行う。
 		if(Constants.CODE_VAL_ROLL_STUDENT.equals(loginUserDto.getRole())) {
 				model.addAttribute("notEnterCount",studentAttendanceService.notEnterCheck());
 		}
@@ -125,6 +130,7 @@ public class AttendanceController {
 		// 勤怠フォームの生成
 		AttendanceForm attendanceForm = studentAttendanceService
 				.setAttendanceForm(attendanceManagementDtoList);
+		
 		model.addAttribute("attendanceForm", attendanceForm);
 
 		return "attendance/update";
@@ -150,13 +156,15 @@ public class AttendanceController {
 		
 		//Fuse Shota 2026/12/17 task27対応 start
 		studentAttendanceService.updateInputCheck(attendanceForm, result);
+		
 		if(result.hasErrors()) {
-			
-			List<ObjectError> errorMsg = result.getAllErrors();
 
-			redirectAttributes.addFlashAttribute("errorMsg", errorMsg);
+			attendanceForm.setBlankTimes(attendanceUtil.setBlankTime());
+			attendanceForm.setHourTimes(attendanceUtil.getHourMap());
+			attendanceForm.setMinuteTimes(attendanceUtil.getMinuteMap());
+			model.addAttribute("errorMsg", attendanceForm.getErrorMassages());
 			
-			return "redirect:/attendance/update";
+			return "attendance/update";
 		}
 		//Fuse Shota 2026/12/17 task27対応 end
 		
