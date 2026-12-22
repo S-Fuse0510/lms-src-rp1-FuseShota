@@ -93,7 +93,7 @@
 								</td>
 								<td class="w70">[[${dailyAttendanceForm.statusDispName}]]</td>
 								<td class="w240">
-									<input  type="text" th:name="|attendanceList[${stat.index}].note|" th:value="${dailyAttendanceForm.note}" class="form-control" ></input>
+									<input  type="text" th:name="|attendanceList[${stat.index}].note|" th:errorclass="errorInput" th:value="${dailyAttendanceForm.note}" class="form-control" ></input>
 								</td>
 							</tr>
 						</th:block>
