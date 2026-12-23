@@ -507,7 +507,8 @@ public class StudentAttendanceService {
 			if ((null == dailyAttendanceForm.getTrainingStartTimeHour()
 					&& null == dailyAttendanceForm.getTrainingStartTimeMinute())
 					&& (null != dailyAttendanceForm.getTrainingEndTimeHour()
-							&& null != dailyAttendanceForm.getTrainingEndTimeMinute())) {
+							&& null != dailyAttendanceForm.getTrainingEndTimeMinute())
+								&& null == dailyAttendanceForm.getBlankTime()) {
 				
 				//出勤情報がないため退勤情報を入力出来ません。
 				result.addError(new FieldError(result.getObjectName(), "attendanceList["+ index + "].trainingStartTimeHour",
