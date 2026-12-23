@@ -17,8 +17,8 @@
    				class="error" th:text="${error.message}"></li>
    		</ul>
    		-->
-		<p th:each="errorMsg : ${errorMsg}" >
-			<a class="error">*[[${errorMsg}]]</a>
+		<p th:each="errorMsg : ${errorMsg}">
+			<span class="error">*[[${errorMsg}]]</span> 
 		</p>
 		<!-- Fuse Shota 2026/12/17 task27対応 end -->
 	</th:block>
@@ -33,7 +33,7 @@
 	<div class="row">
 		<div class="bs-component col-sm-12">
 
-			<form th:action="@{/attendance/update}" method="post">
+			<form th:action="@{/attendance/update}" method="post" th:object="${attendanceForm}">
 				<table class="table table-hover dataTable no-footer">
 					<thead>
 						<tr>
@@ -47,7 +47,7 @@
 						</tr>
 					</thead>
 					<tbody>
-						<th:block th:each="dailyAttendanceForm, stat : *{attendanceForm.attendanceList}">
+						<th:block th:each="dailyAttendanceForm, stat : *{attendanceList}">
 							<tr>
 								<th:block>
 									<input type="hidden" th:name="|attendanceList[${stat.index}].isToday|" th:value="${dailyAttendanceForm.isToday}" />
@@ -61,12 +61,12 @@
 								<td class="w300">[[${dailyAttendanceForm.sectionName}]]</td>
 								<td class="w60">
 									<div style="display: flex;">
-										<select th:name="|attendanceList[${stat.index}].trainingStartTimeHour|" class="form-control">
+										<select th:name="|attendanceList[${stat.index}].trainingStartTimeHour|" class="form-control" th:errorclass="errorInput">
 											<option th:each="trainingStartTimeHour : ${attendanceForm.hourTimes}" th:value="${trainingStartTimeHour.key}" th:inlne="text" class="form-control"
 												th:selected="${trainingStartTimeHour.key == dailyAttendanceForm.trainingStartTimeHour}"  >[[${trainingStartTimeHour.value}]]</option>
 										</select>
 										<p style = "width: 20px; font-size: large;">:</p>
-										<select th:name="|attendanceList[${stat.index}].trainingStartTimeMinute|" class="form-control">
+										<select th:name="|attendanceList[${stat.index}].trainingStartTimeMinute|" class="form-control" th:errorclass="errorInput">
 											<option th:each="trainingStartTimeMinute : ${attendanceForm.minuteTimes}" th:value="${trainingStartTimeMinute.key}" th:inlne="text" class="form-control" 
 												th:selected="${trainingStartTimeMinute.key == dailyAttendanceForm.trainingStartTimeMinute}">[[${trainingStartTimeMinute.value}]]</option>
 										</select>
@@ -74,19 +74,19 @@
 								</td>
 								<td class="w60">
 									<div style="display: flex;">
-										<select th:name="|attendanceList[${stat.index}].trainingEndTimeHour|" class="form-control">
+										<select th:name="|attendanceList[${stat.index}].trainingEndTimeHour|" class="form-control" th:errorclass="errorInput">
 											<option th:each="trainingEndTimeHour : ${attendanceForm.hourTimes}" th:value="${trainingEndTimeHour.key}" th:inlne="text" class="form-control" 
 												th:selected="${trainingEndTimeHour.key == dailyAttendanceForm.trainingEndTimeHour}" >[[${trainingEndTimeHour.value}]]</option>
 										</select>
 										<p style = "width: 20px; font-size: large;">:</p>
-										<select th:name="|attendanceList[${stat.index}].trainingEndTimeMinute|" class="form-control">
+										<select th:name="|attendanceList[${stat.index}].trainingEndTimeMinute|" class="form-control" th:errorclass="errorInput">
 											<option th:each="trainingEndTimeMinute : ${attendanceForm.minuteTimes}" th:value="${trainingEndTimeMinute.key}" th:inlne="text" class="form-control" 
 												th:selected="${trainingEndTimeMinute.key == dailyAttendanceForm.trainingEndTimeMinute}">[[${trainingEndTimeMinute.value}]]</option>
 										</select>
 									</div>
 								</td>
 								<td class="w80">
-									<select th:name="|attendanceList[${stat.index}].blankTime|" class="form-control">
+									<select th:name="|attendanceList[${stat.index}].blankTime|" class="form-control" th:errorclass="errorInput">
 										<option th:each="blankTime : ${attendanceForm.blankTimes}" th:value="${blankTime.key}" th:inlne="text" class="form-control" 
 											th:selected="${blankTime.key == dailyAttendanceForm.blankTime}">[[${blankTime.value}]]</option>
 									</select>
