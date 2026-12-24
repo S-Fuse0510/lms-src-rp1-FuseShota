@@ -11,12 +11,6 @@
 		<h2>勤怠管理</h2>
 		
 		<!-- Fuse Shota 2026/12/17 task27対応 start -->
-		<!--
-		<ul th:if="${#fields.hasErrors() != null}">
-			<li th:each="error : ${#fields.detailedErrors()}"
-   				class="error" th:text="${error.message}"></li>
-   		</ul>
-   		-->
 		<p th:each="errorMsg : ${errorMsg}">
 			<span class="error">*[[${errorMsg}]]</span> 
 		</p>
@@ -37,17 +31,20 @@
 				<table class="table table-hover dataTable no-footer">
 					<thead>
 						<tr>
-							<th class="w140">日付</th>
-							<th class="w300">コース内容</th>
-							<th class="w140">出勤</th>
-							<th class="w140">退勤</th>
-							<th class="w80">中抜け時間</th>
-							<th class="w70">ステータス</th>
+							<th class="w160">日付</th>
+							<th class="w280">コース内容</th>
+							<!--Fuse Shota 2026/12/23 task28対応 start-->
+							<th class="w60"></th>
+							<!--Fuse Shota 2026/12/23 task28対応 start-->
+							<th class="w150">出勤</th>
+							<th class="w150">退勤</th>
+							<th class="w90">中抜け時間</th>
+							<th class="w100">ステータス</th>
 							<th class="w240">備考</th>
 						</tr>
 					</thead>
 					<tbody>
-						<th:block th:each="dailyAttendanceForm, stat : *{attendanceList}">
+						<th:block th:each="dailyAttendanceForm, stat : *{attendanceList}" th:id="list">
 							<tr>
 								<th:block>
 									<input type="hidden" th:name="|attendanceList[${stat.index}].isToday|" th:value="${dailyAttendanceForm.isToday}" />
@@ -59,41 +56,60 @@
 								</th:block>
 								<td class="w140">[[${dailyAttendanceForm.dispTrainingDate}]]</td>
 								<td class="w300">[[${dailyAttendanceForm.sectionName}]]</td>
+								<!--Fuse Shota 2026/12/23 task28対応 start-->
+								<td class="w60"><button type="button" onclick="inputScheduled()" th:id="|${stat.index}|" class="btn btn-success">定時</button></td>
 								<td class="w60">
+								<!--Fuse Shota 2026/12/23 task28対応 end-->
 									<div style="display: flex;">
-										<select th:name="|attendanceList[${stat.index}].trainingStartTimeHour|" class="form-control" th:errorclass="errorInput">
+										<!--Fuse Shota 2026/12/15 task26対応 start-->
+										<!---Fuse Shota 2026/12/17 task27対応 start-->
+										<!---Fuse Shota 2026/12/23 task28対応 start-->
+										<select th:name="|attendanceList[${stat.index}].trainingStartTimeHour|" th:id="|attendanceList[${stat.index}].trainingStartTimeHour|" class="form-control" th:errorclass="errorInput">
+										<!---Fuse Shota 2026/12/23 task28対応 end-->
+										<!--Fuse Shota 2026/12/17 task27対応 start-->
 											<option th:each="trainingStartTimeHour : ${attendanceForm.hourTimes}" th:value="${trainingStartTimeHour.key}" th:inlne="text" class="form-control"
 												th:selected="${trainingStartTimeHour.key == dailyAttendanceForm.trainingStartTimeHour}"  >[[${trainingStartTimeHour.value}]]</option>
 										</select>
 										<p style = "width: 20px; font-size: large;">:</p>
-										<select th:name="|attendanceList[${stat.index}].trainingStartTimeMinute|" class="form-control" th:errorclass="errorInput">
+										<select th:name="|attendanceList[${stat.index}].trainingStartTimeMinute|" id="trainingStartTimeMinuteScheduled" class="form-control" th:errorclass="errorInput">
 											<option th:each="trainingStartTimeMinute : ${attendanceForm.minuteTimes}" th:value="${trainingStartTimeMinute.key}" th:inlne="text" class="form-control" 
 												th:selected="${trainingStartTimeMinute.key == dailyAttendanceForm.trainingStartTimeMinute}">[[${trainingStartTimeMinute.value}]]</option>
 										</select>
+										<!--Fuse Shota 2026/12/15 task26対応 end-->
 									</div>
 								</td>
 								<td class="w60">
 									<div style="display: flex;">
-										<select th:name="|attendanceList[${stat.index}].trainingEndTimeHour|" class="form-control" th:errorclass="errorInput">
+										<!--Fuse Shota 2026/12/15 task26対応 start-->
+										<!--Fuse Shota 2026/12/17 task27対応 start-->
+										<select th:name="|attendanceList[${stat.index}].trainingEndTimeHour|" id="trainingEndTimeHourScheduled" class="form-control" th:errorclass="errorInput">
+										<!--Fuse Shota 2026/12/17 task27対応 end-->
 											<option th:each="trainingEndTimeHour : ${attendanceForm.hourTimes}" th:value="${trainingEndTimeHour.key}" th:inlne="text" class="form-control" 
 												th:selected="${trainingEndTimeHour.key == dailyAttendanceForm.trainingEndTimeHour}" >[[${trainingEndTimeHour.value}]]</option>
 										</select>
 										<p style = "width: 20px; font-size: large;">:</p>
-										<select th:name="|attendanceList[${stat.index}].trainingEndTimeMinute|" class="form-control" th:errorclass="errorInput">
+										<!--Fuse Shota 2026/12/17 task27対応 start-->
+										<select th:name="|attendanceList[${stat.index}].trainingEndTimeMinute|" id="trainingEndTimeMinuteScheduled" class="form-control" th:errorclass="errorInput">
+										<!--Fuse Shota 2026/12/17 task27対応 end-->
 											<option th:each="trainingEndTimeMinute : ${attendanceForm.minuteTimes}" th:value="${trainingEndTimeMinute.key}" th:inlne="text" class="form-control" 
 												th:selected="${trainingEndTimeMinute.key == dailyAttendanceForm.trainingEndTimeMinute}">[[${trainingEndTimeMinute.value}]]</option>
 										</select>
+										<!--Fuse Shota 2026/12/15 task26対応 end-->
 									</div>
 								</td>
 								<td class="w80">
+									<!--Fuse Shota 2026/12/17 task27対応 start-->
 									<select th:name="|attendanceList[${stat.index}].blankTime|" class="form-control" th:errorclass="errorInput">
+									<!--Fuse Shota 2026/12/17 task27対応 end-->
 										<option th:each="blankTime : ${attendanceForm.blankTimes}" th:value="${blankTime.key}" th:inlne="text" class="form-control" 
 											th:selected="${blankTime.key == dailyAttendanceForm.blankTime}">[[${blankTime.value}]]</option>
 									</select>
 								</td>
 								<td class="w70">[[${dailyAttendanceForm.statusDispName}]]</td>
 								<td class="w240">
+								<!--Fuse Shota 2026/12/17 task27対応 start-->
 									<input  type="text" th:name="|attendanceList[${stat.index}].note|" th:errorclass="errorInput" th:value="${dailyAttendanceForm.note}" class="form-control" ></input>
+								<!--Fuse Shota 2026/12/17 task27対応 end-->
 								</td>
 							</tr>
 						</th:block>
@@ -110,7 +126,7 @@
 					<input id="btncon" type="submit" value="更新" name="complete" class="btn btn-info" />
 				</div>
 				
-				<!-- Fuse Shota 2026/12/17 task27応 start -->
+				<!-- Fuse Shota 2026/12/17 task27対応 start -->
 				<script type="text/javascript" th:inline="javascript">
 					/*<![CDATA[*/
 								
@@ -123,6 +139,49 @@
 							event.preventDefault();
 						}
 					});
+					
+				//Fuse Shota 2026/12/23 task28対応 start
+					function inputScheduled(){
+						//const list = document.getElementById('list');
+						let buttonIndex = document.getElementById(/*${stat.index}*/);
+						
+						const startTimeHour = document.getElementById('attendanceList['+buttonIndex+'].trainingStartTimeHour');
+						startTimeHour.selectedIndex = 10;
+				
+						//let index = /*[$state.index]*/ 0;
+						//let startTimeHour = document.getElementById('attendanceList['+index+'].trainingStartTimeHour');
+						//startTimeHour.selectedIndex = 10;
+					}
+					//const userName = /*[[${userName}]]*/ "de";
+					//const btnSched = document.getElementById('btnsched');
+					//let listIndex = document.getElementById('state');
+					//let index = /*[$state.index]*/ 0;
+					
+					//const stateIndex = document.getElementById('state')
+					//let btnconfirm = document.getElementsByName('scheduled');
+					//let btnconfirm = document.getElementsByName('scheduled['+index+']');
+					
+					//btnconfirm.addEventListener('click', function() {
+						
+						//let select_state = document.querySelector("select[name=trainingStartTimeHour]");
+						//const startTimeHour = document.getElementsByName('attendanceList['+stateIndex+'].trainingStartTimeHour');
+						//const startTimeHour = document.getElementById('trainingStartTimeHourScheduled');
+						//const startTimeMinute = document.getElementById('trainingStartTimeMinuteScheduled');
+						//const endTimeHour = document.getElementById('trainingEndTimeHourScheduled');
+						//const endTimeMinute = document.getElementById('trainingEndTimeMinuteScheduled');
+						
+						//startTimeHour.selectedIndex = 10;
+						//endTimeHour.selectedIndex = 19;		
+						//startTimeMinute.selectedIndex = 1;
+						//endTimeMinute.selectedIndex = 1;									
+						//const startTimeHourScheduled = startTimeHour.options[startTimeHour.selectedIndex].value;
+						//const selectAge = document.getElementById('select-age');
+  						//selectAge.selectedIndex = 2;
+				//Fuse Shota 2026/12/23 task28対応 start	
+						
+					
+					
+					//});
 					/*]]>*/
 				</script>
 				<!-- Fuse Shota 2026/12/17 task27対応 end -->
